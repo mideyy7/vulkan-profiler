@@ -2,6 +2,10 @@
 
 A headless C++17 Vulkan application that runs an N-body particle simulation on the GPU and breaks GPU time down by pipeline stage using timestamp queries. It uses that breakdown to find and remove a fixed per-step submit and wait cost, tiles the force kernel through shared memory, and includes a Vulkan layer that profiles any Vulkan app without recompiling it.
 
+**Stack:** C++17 · Vulkan · GLSL compute shaders · CMake · Python (analysis and plots)
+
+**Results on an RTX 4090:** batched submits make each step **1.42× faster**, shared-memory tiling makes the force kernel **2.25× faster**, and the fixed overhead per step drops from **40.1 µs to 1.6 µs**.
+
 ## What it does
 
 - **Simulation:** all-pairs softened gravity with semi-implicit Euler integration, written as GLSL compute shaders (`shaders/`).
@@ -82,7 +86,12 @@ The report is printed to stderr when the app destroys its device. See [docs/laye
 | Tiling, N = 16,384, naive → tiled, batch 32 (median of 3 runs) | 725.8 µs/step | 322.9 µs/step | **2.25×** |
 | Fixed overhead per step at N = 2,048 (frame − GPU span) | 40.1 µs | 1.6 µs | |
 
-Reproduce on a Linux NVIDIA machine with `bash scripts/cloud_gpu_run.sh` (see [linux.md](linux.md)).
+<p>
+  <img src="docs/linux/batching.svg" alt="Time per step against batch size on an RTX 4090" width="49%">
+  <img src="docs/linux/tiling.svg" alt="Naive and tiled force kernel time against particle count on an RTX 4090" width="49%">
+</p>
+
+Reproduce on a Linux machine with an NVIDIA GPU with `bash scripts/cloud_gpu_run.sh`.
 
 **Secondary: Apple M1 through MoltenVK** ([docs/mac/headline.md](docs/mac/headline.md)): batching 2.04× at N = 2,048, tiling 1.17× at N = 16,384.
 
